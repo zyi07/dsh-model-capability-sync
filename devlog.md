@@ -22,7 +22,49 @@
 
 ---
 
-## 2026-11-23
+## 2026-12-03
+
+### 输出上限写成 1048576：多供应商选优取到了离群值
+
+**现象**：用户反馈 `auto/deepseek-v4.1-flash-1017` 的上下文和输出都写成 1048576
+（截图里两者相同）。
+
+**排查**：目录是新的（缓存 12-01），不是"没拉最新清单"。这个 id 在目录里有 **27 个
+供应商**，数值差异极大：
+
+- context：1048576（13 次）、1000000（11 次）、1050000、256000
+- output：**384000（15 次）**、1048576（4 次）、65536（2 次）、262144（2 次）…
+
+复现确认插件选中了 `abliteratedllm`（1048576/1048576）。两个缺陷叠加：
+
+1. **没有任何合理性校验**：`output == context` 意味着一次回复吃掉整个窗口、没有输入
+   空间，物理上不成立。这类条目（abliteratedllm / digitalocean / cheapest-token /
+   hopper / llmgateway）本该直接排除。
+2. **同分时按供应商名字母序取**：所有经销商评分相同（限值+2、模态+2、推理+1、名称+1
+   =6），`abliteratedllm` 以 a 开头排第一，于是这个离群值被选中。
+
+**修复**：
+
+- `src/match.ts`：新增 `isPlausible`（`output >= context` 视为不可能，剔除）与
+  `mostCommon`（取众数），`pickBest` 改为「先筛掉不可能→按众数加分（output +2、
+  context +1）→ 第一方仍 +5 占优→最后才用字母序兜底」。
+- `src/mapping.ts`：`capabilitiesOf` 增加守卫——`maxTokens >= contextWindow` 时不写
+  `maxTokens`（留空由适配器默认，表格显示为可编辑空单元格），避免把错值当事实写进去。
+  这一条覆盖"只有一个供应商且它给的就是不可能值"的情况（如 `deepseek-3.2` 只有
+  digitalocean 163840/163840）。
+
+**验证**：
+
+- 该模型现在算出 `context 1000000 / output 384000`（output 取到众数 384000）。
+- 全量扫描用户配置里 74 个匹配模型：`output >= context` 的从数个降为 **0**。
+- 新增 `scripts/test-pick.mjs`（6 条）与 `scripts/test-mapping.mjs`（5 条）；
+  **负控**：把 `pickBest` 换回旧实现，针对性 3 条测试立刻失败，恢复后全绿。
+- 全套 72 条测试、typecheck 0 错误、verify 26 项通过。
+
+**发布**：版本 0.2.2，提交 `b9bb94b`、tag `v0.2.2` 已推 GitHub。
+**npm 发布被挡**：`/root/.dsh/secrets.env` 里的 `NPM_TOKEN` 已失效（`npm whoami`
+与 registry `/-/whoami` 均返回 401），需换新 token 才能 `npm publish`。
+本机已改用 tarball 装入 0.2.2（`file:/root/deliver/plugin/...0.2.2.tgz`），修复即时生效。
 
 ### 安装说明补全，本机改用 npm 正式依赖
 
