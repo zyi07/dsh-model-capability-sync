@@ -3,6 +3,27 @@
 Notable changes, newest first. The plugin follows semantic versioning: the
 settings surface and the config it writes are the public contract.
 
+## 0.2.2
+
+Fixes a bad capability value written for models carried by many resellers.
+
+- **An impossible output cap could win.** `deepseek-v4.1-flash-1017` is listed by
+  27 providers with very different numbers; several publish `output` equal to
+  `context` (1048576/1048576), which cannot be real — a reply would consume the
+  entire window with no room for the prompt. Every reseller scored the same, so
+  the choice fell to whichever provider sorted first alphabetically, and one of
+  those outliers won. That model got `maxTokens` = 1048576 in the config.
+- Selection now drops entries whose output cap is at or above the context window,
+  then prefers the value most providers agree on (the common output cap, then the
+  common context) rather than the alphabetical winner. First-party entries still
+  outrank consensus, so a vendor's own numbers win when they exist.
+- `capabilitiesOf` no longer writes `maxTokens` when it equals or exceeds the
+  context window, even if it is the only value available: a doubtful cap is left
+  unset (adapter default applies, and the table shows an empty editable cell)
+  instead of being written as fact.
+- Sweep over the 74 matched models in a real config: models whose written output
+  cap was >= context went from several to zero.
+
 ## 0.2.1
 
 Documentation only — no code or behaviour change.

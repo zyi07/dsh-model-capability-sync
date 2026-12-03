@@ -1,6 +1,6 @@
 {
   "name": "dsh-model-capability-sync",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Fill model capabilities (context window, output cap, input modalities, reasoning efforts) into an already-configured DeepSeek Harness LLM provider by matching gateway model ids against the models.dev catalog. Host half fetches and matches; browser half previews and writes through the official settings service.",
   "type": "module",
   "main": "lib/index.js",
@@ -52,7 +52,9 @@
     "pack:check": "npm pack --dry-run",
     "test:write-merge": "node --experimental-strip-types --test scripts/test-write-merge.mjs",
     "test:locale": "node --experimental-strip-types --test scripts/test-locale.mjs",
-    "test:fields": "node --experimental-strip-types --test scripts/test-fields.mjs"
+    "test:fields": "node --experimental-strip-types --test scripts/test-fields.mjs",
+    "test:pick": "node --experimental-strip-types --test scripts/test-pick.mjs",
+    "test:mapping": "node --experimental-strip-types --test scripts/test-mapping.mjs"
   },
   "keywords": [
     "dsh",

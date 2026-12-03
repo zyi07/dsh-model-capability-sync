@@ -120,11 +120,73 @@ function score(entry: CatalogEntry): number {
  * the most facts, then the alphabetically first provider so repeated runs are
  * stable.
  */
+/**
+ * Whether an entry's limits are physically possible.
+ *
+ * An output cap is the most a single reply may spend out of the same window
+ * that also has to hold the prompt, so it must leave room: `output >= context`
+ * describes a model that can never accept input. Several resellers publish
+ * exactly that (`deepseek-v4.1-flash-1017` came back as 1048576/1048576), and
+ * because they tie every other entry on facts, an alphabetical tie-break was
+ * landing on one of them and writing a nonsense output cap into the config.
+ * @param entry - one catalog entry.
+ * @returns false when the numbers cannot both be true.
+ */
+function isPlausible(entry: CatalogEntry): boolean {
+  const { context, output } = entry.model.limit ?? {}
+  if (context === undefined || output === undefined) return true
+  return output < context
+}
+
+/**
+ * The value that appears most often, ties broken toward the larger one.
+ *
+ * When dozens of providers describe the same model, agreement is the best
+ * available evidence: `deepseek-v4.1-flash-1017` lists 384000 as the output cap
+ * fifteen times against a handful of one-off numbers. Taking the common value
+ * beats taking whichever provider happens to sort first.
+ * @param values - the numbers to compare.
+ * @returns the most common value, or undefined when there are none.
+ */
+function mostCommon(values: readonly number[]): number | undefined {
+  if (values.length === 0) return undefined
+  const counts = new Map<number, number>()
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1)
+  let best: number | undefined
+  let bestCount = -1
+  for (const [value, count] of counts) {
+    if (count > bestCount || count === bestCount && best !== undefined && value > best) {
+      best = value
+      bestCount = count
+    }
+  }
+  return best
+}
+
 function pickBest(entries: readonly CatalogEntry[]): CatalogEntry | undefined {
+  // Impossible numbers are dropped first. If every entry is implausible the
+  // filter is abandoned rather than returning nothing: a doubtful number still
+  // beats no entry at all, and the table marks it for the user to fix.
+  const plausible = entries.filter(isPlausible)
+  const pool = plausible.length > 0 ? plausible : entries
+
+  const contexts = pool
+    .map(entry => entry.model.limit?.context)
+    .filter((value): value is number => typeof value === 'number')
+  const outputs = pool
+    .map(entry => entry.model.limit?.output)
+    .filter((value): value is number => typeof value === 'number')
+  const commonContext = mostCommon(contexts)
+  const commonOutput = mostCommon(outputs)
+
   let best: CatalogEntry | undefined
   let bestScore = -1
-  for (const entry of entries) {
-    const value = score(entry)
+  for (const entry of pool) {
+    let value = score(entry)
+    // Agreement with the group is evidence; it never outweighs first-party
+    // status (+5), so a vendor's own numbers still win when they exist.
+    if (commonContext !== undefined && entry.model.limit?.context === commonContext) value += 1
+    if (commonOutput !== undefined && entry.model.limit?.output === commonOutput) value += 2
     if (value > bestScore || value === bestScore && best !== undefined && entry.provider < best.provider) {
       best = entry
       bestScore = value

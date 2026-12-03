@@ -114,8 +114,16 @@
 
 这些都不改变模型本身，所以也不该决定能力事实能不能查到。
 
-**优先选第一方厂商**的目录条目（`openai`/`anthropic`/`google`/`deepseek`/`nvidia`…），
-避免被聚合站的错误数字带偏；同分时取事实最全的条目。
+**同一模型常被几十个供应商收录，数值并不一致**，所以选条目时：
+
+- **优先第一方厂商**（`openai`/`anthropic`/`google`/`deepseek`/`nvidia`…），避免被聚合站带偏。
+- **丢弃不可能的数值**：`输出上限 >= 上下文窗口` 的条目直接排除——输出占满窗口就没有输入空间了，
+  这类数字通常是供应商把"总 token"填进了输出字段。
+- **其余按共识取**：同一组里取**最常见的**输出上限，再取最常见的上下文窗口。
+  例如 `deepseek-v4.1-flash-1017` 的 27 个供应商里，输出上限 384000 出现 15 次，
+  而 1048576 只有 4 次——取 384000。
+- 只有**一个**供应商且它给的就是不可能的值时，不写 `maxTokens`（留空，由适配器默认，
+  表格里显示为可编辑的空单元格），而不是把错值当事实写进去。
 
 同一模型在不同供应商下大小写常常不同（`alibaba` 是 `qwen3.8-flash`，`scnet-token-plan`
 是 `Qwen3.8-Flash`）。精确命中时**同组的其他大小写写法一起参与打分**，否则碰巧大小写
@@ -245,13 +253,15 @@ npm run typecheck        # 两端类型检查
 npm run build            # lib/index.js + lib/client.js
 npm run verify:package   # 发布卫生检查（26 项）
 
-# 单元测试（离线，不需要 profile 或网络），共 61 条
+# 单元测试（离线，不需要 profile 或网络），共 72 条
 npm run test:rename      # 名称重定向规则（11 条）
 npm run test:match       # id 匹配规则（29 条）
 npm run test:sort        # 两种排序（6 条）
 npm run test:write-merge # 写入后状态合并（6 条）
 npm run test:locale      # 文案键完整性（3 条）
 npm run test:fields      # 手填值解析与覆盖（6 条）
+npm run test:pick        # 多供应商选优（6 条）
+npm run test:mapping     # 目录条目转能力字段（5 条）
 
 # 真实目录冒烟（需联网）
 node --experimental-strip-types scripts/smoke.mjs
