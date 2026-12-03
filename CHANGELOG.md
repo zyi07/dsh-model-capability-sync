@@ -3,6 +3,25 @@
 Notable changes, newest first. The plugin follows semantic versioning: the
 settings surface and the config it writes are the public contract.
 
+## 0.2.3
+
+Follow-up to 0.2.2 — the selection was still picking reseller guesses when the
+vendor's own entry existed under a longer name.
+
+- **Exact match stopped the search too early.** A gateway names a model by its
+  family (`nemotron-3.5-super-vl`) and only resellers use that
+  exact id, so the exact lookup matched them and returned — never seeing the
+  vendor's `nvidia/nemotron-3.5-super-vl-120b-a12b`, which is
+  first-party and correct. When the exact group contains no first-party entry,
+  a first-party entry whose name contains the key is now preferred. Guarded to
+  keys of 12+ characters so `gpt-4` cannot be rescued into `gpt-4o`.
+- **Ties now take the smaller value.** Two plausible numbers with no majority
+  used to resolve to the larger one; understating a limit costs some capacity,
+  overstating it makes requests fail, so the conservative value wins.
+
+Result on the reported model: `nemotron-3.5-super-vl`
+now resolves to nvidia's 1048576 / 8192 instead of 1000000 / 500000.
+
 ## 0.2.2
 
 Fixes a bad capability value written for models carried by many resellers.

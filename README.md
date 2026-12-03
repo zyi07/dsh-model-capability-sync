@@ -124,6 +124,12 @@
   而 1048576 只有 4 次——取 384000。
 - 只有**一个**供应商且它给的就是不可能的值时，不写 `maxTokens`（留空，由适配器默认，
   表格里显示为可编辑的空单元格），而不是把错值当事实写进去。
+- **够不到第一方时主动找**：网关用短名（`nemotron-3.5-super-vl`），
+  而厂商条目带尺寸后缀（`nvidia/nemotron-3.5-super-vl-120b-a12b`）。
+  精确命中只找到经销商时，会再找"名字里含该模型名的第一方条目"（键长 ≥ 12 才启用，
+  避免 `gpt-4` 误配 `gpt-4o`）。
+- **并列时取小的**：两个值打平且无多数时取较小值——少报只是少用一点容量，
+  多报会让请求失败。
 
 同一模型在不同供应商下大小写常常不同（`alibaba` 是 `qwen3.8-flash`，`scnet-token-plan`
 是 `Qwen3.8-Flash`）。精确命中时**同组的其他大小写写法一起参与打分**，否则碰巧大小写
@@ -253,14 +259,14 @@ npm run typecheck        # 两端类型检查
 npm run build            # lib/index.js + lib/client.js
 npm run verify:package   # 发布卫生检查（26 项）
 
-# 单元测试（离线，不需要 profile 或网络），共 72 条
+# 单元测试（离线，不需要 profile 或网络），共 75 条
 npm run test:rename      # 名称重定向规则（11 条）
 npm run test:match       # id 匹配规则（29 条）
 npm run test:sort        # 两种排序（6 条）
 npm run test:write-merge # 写入后状态合并（6 条）
 npm run test:locale      # 文案键完整性（3 条）
 npm run test:fields      # 手填值解析与覆盖（6 条）
-npm run test:pick        # 多供应商选优（6 条）
+npm run test:pick        # 多供应商选优（9 条）
 npm run test:mapping     # 目录条目转能力字段（5 条）
 
 # 真实目录冒烟（需联网）

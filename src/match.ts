@@ -155,12 +155,40 @@ function mostCommon(values: readonly number[]): number | undefined {
   let best: number | undefined
   let bestCount = -1
   for (const [value, count] of counts) {
-    if (count > bestCount || count === bestCount && best !== undefined && value > best) {
+    // On a tie take the smaller number: understating a limit costs some usable
+    // capacity, overstating it makes requests fail. Conservative wins.
+    if (count > bestCount || count === bestCount && best !== undefined && value < best) {
       best = value
       bestCount = count
     }
   }
   return best
+}
+
+/**
+ * First-party entries whose own name contains the key.
+ *
+ * Gateways name a model by its family (`nemotron-3.5-super-vl`) while the
+ * vendor's catalog entry carries the size tag (`nvidia/NVIDIA-Nemotron-3.5
+ * -Super-VL-120B-A12B`). An exact match finds only the resellers using the
+ * short name — none of them the vendor — so the good entry is never seen. This
+ * looks for it. The length guard matters: a short key like `gpt-4` would
+ * otherwise match `gpt-4o` and pull in a different model.
+ * @param catalog - the indexed catalog.
+ * @param key - the resolved model id (already without gateway path).
+ * @returns first-party entries whose name contains the key; empty if none.
+ */
+function firstPartyContaining(catalog: Catalog, key: string): CatalogEntry[] {
+  if (key.length < 12) return []
+  const needle = key.toLowerCase()
+  const found: CatalogEntry[] = []
+  for (const entries of catalog.byId.values()) {
+    for (const entry of entries) {
+      if (!FIRST_PARTY.has(entry.provider)) continue
+      if (basename(entry.id).toLowerCase().includes(needle)) found.push(entry)
+    }
+  }
+  return found
 }
 
 function pickBest(entries: readonly CatalogEntry[]): CatalogEntry | undefined {
@@ -324,7 +352,19 @@ function lookupSpelling(catalog: Catalog, key: string): { entry: CatalogEntry; v
  */
 function resolveId(catalog: Catalog, key: string): { entry: CatalogEntry; via: MatchVia } | undefined {
   const exact = lookupSpelling(catalog, key)
-  if (exact !== undefined) return exact
+  if (exact !== undefined) {
+    // Exact hit wins only if it is trustworthy. When it resolves to resellers
+    // alone, a first-party entry under a size-tagged name is better evidence
+    // for the same model, so look for one before settling.
+    if (!FIRST_PARTY.has(exact.entry.provider)) {
+      const rescue = firstPartyContaining(catalog, key)
+      if (rescue.length > 0) {
+        const better = pickBest(rescue)
+        if (better !== undefined) return { entry: better, via: exact.via }
+      }
+    }
+    return exact
+  }
 
   const withoutMarkers = stripMarkers(key)
   if (withoutMarkers !== undefined) {
