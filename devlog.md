@@ -22,6 +22,43 @@
 
 ---
 
+## 2026-12-22
+
+### DSH 0.3.0-rc.4 不兼容：engines.dsh 停在 0.2.x + React 19 客户端
+
+**现象**：DSH 升级到 0.3.0-rc.4 后启动日志
+`dsh: skipping profile bundle "dsh-model-capability-sync": ... incompatible with dsh 0.3.0-rc.4: requirements {"engines.dsh":"^0.2.1-rc.2"}`，
+插件整包被跳过。
+
+**按 dsh-upgrade-plugin 技能走**：读运行版本（cordis_inspect Runtime.getVersion = 0.3.0-rc.4），
+再读 upgrade-guide 0.2.1-rc.2→0.3.0-rc.4 的条目：
+
+- **v0.2.3-alpha.2「Client plugins run on React 19」** 命中 —— 客户端 React 18→19，
+  DSH 不再支持 18；我们 peer 还是 `react ^18.2.0`、@types/react 18。
+- v0.2.2-rc.2「client module metadata」可选：无 stylesheet metadata 的 bundle 可省略，
+  我们的 client bundle 无 meta，无需改。
+- v0.2.2-rc.3「settings-section-plugins-page」：`settings.section` 仍在（只删
+  `settings.plugins.tab`，我们没用）。
+- webserver-index-peer：只把 webServer 列在 inject 没调用，无影响。
+- connection / llm / settings remote 无变化（对过 0.3.0 类型：`connection.rpc.call`、
+  `llm.resolveModelInfo`、host connection register 都在）。
+
+**修复**：
+
+- `engines.dsh`: `^0.2.1-rc.2` → `^0.3.0-rc.4`（以运行版本为下界，含 prerelease 后缀）。
+- `peerDependencies.react` → `^19.3.1`；`devDependencies['@types/react']` → `~19.3`。
+  React 19 类型 typecheck 0 错；客户端只用 hooks 与 ReactNode，无 React 19 移除的 API。
+- 文档：README / docs/publishing.md / docs/tech-stack.md 的版本要求；CHANGELOG 0.2.4。
+
+**验证**：装进 profile 后 `list_plugins` 里 `include:model-capability-sync`
+→ `enabled: true, fiberPhase: "active"`（之前被跳过）；经 connection RPC 发
+client-request 信封的 `preview` → 200 且 `ok: true`（contextWindow 1000000 /
+maxTokens 384000，`auto/deepseek-v4.1-flash-1017`）。75 条测试 + 26 项 verify 通过。
+
+**发布受阻**：GitHub push 失败（ssh publickey denied；GITHUB_TOKEN 401 —— secrets.env
+注释也写着已失效）；npm publish 要求浏览器认证。本地已提交 `66e01bf`、tag `v0.2.4`，
+已用 0.2.4 tarball 装进 profile，本机生效。
+
 ## 2026-12-03
 
 ### 续：经销商短名挡住房厂商条目（0.2.3）
