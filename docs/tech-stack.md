@@ -37,7 +37,7 @@
 
 ## 兼容性
 
-- 目标宿主线：dsh `0.2.x`（验证于 `0.2.1-rc.2`）。
+- 目标宿主线：dsh `0.3.x`（验证于 `0.3.0-rc.4`）。
 - 浏览器半依赖 `slots` / `locale` / `connection` / `remote.settings` 四个服务。
 - `remote.settings` 的两个方法都返回**信封**：`{ok:true, value}` / `{ok:false, error:{code,message}}`。
   - `describe()` → `value = { writable, namespaces: [{ ns, revision, base, user, value }] }`

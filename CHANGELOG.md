@@ -3,6 +3,25 @@
 Notable changes, newest first. The plugin follows semantic versioning: the
 settings surface and the config it writes are the public contract.
 
+## 0.2.4
+
+Support for DSH 0.3.0-rc.4. The plugin was refused at startup on the new runtime:
+`incompatible with dsh 0.3.0-rc.4: requirements {"engines.dsh":"^0.2.1-rc.2"}`.
+
+- Widened `engines.dsh` to `^0.3.0-rc.4` (the running runtime; the old 0.2.x range
+  excluded every 0.3 release).
+- Client plugins now run on React 19 (DSH 0.2.3-alpha.2 upgrade guide item
+  "Client plugins run on React 19"). `peerDependencies.react` is `^19.3.1` and
+  `@types/react` is `~19.3`; the client typechecks against the React 19 types
+  and uses no API React 19 removed (hooks and `ReactNode` only, React stays
+  external in the bundle).
+- Checked the remaining 0.2.1-rc.2 -> 0.3.0-rc.4 guide items against the
+  plugin's surfaces: `settings.section` still exists (only
+  `settings.plugins.tab` was removed), `connection.rpc.call` and the host
+  `connection` registration are unchanged, `llm.resolveModelInfo` is unchanged.
+  The new client module `meta` (stylesheet descriptors) is optional - a bundle
+  without it still loads - so the client build is unchanged.
+
 ## 0.2.3
 
 Follow-up to 0.2.2 — the selection was still picking reseller guesses when the
