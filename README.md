@@ -184,7 +184,7 @@
 
 ## 安装
 
-**装之前先确认 DSH 版本**：本插件要求 `dsh >= 0.3.0-rc.4`（写在 `package.json` 的
+**装之前先确认 DSH 版本**：本插件要求 `dsh >= 0.4.0-rc.1`（写在 `package.json` 的
 `engines.dsh`，宿主据此做兼容检查）。跑一下 `dsh --version` 看看。
 
 ### 从 npm 安装（推荐）

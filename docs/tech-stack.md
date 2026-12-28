@@ -37,8 +37,8 @@
 
 ## 兼容性
 
-- 目标宿主线：dsh `0.3.x`（验证于 `0.3.0-rc.4`）。
-- 浏览器半依赖 `slots` / `locale` / `connection` / `remote.settings` 四个服务。
+- 目标宿主线：dsh `0.4.x`（验证于 `0.4.0-rc.1`）。
+- 浏览器半依赖 `slots` / `locale` / `connection` / `remote:settings` 四个服务。
 - `remote.settings` 的两个方法都返回**信封**：`{ok:true, value}` / `{ok:false, error:{code,message}}`。
   - `describe()` → `value = { writable, namespaces: [{ ns, revision, base, user, value }] }`
   - `mutate(ns, ops, expectedRevision)` → `value =` 该命名空间的视图（同上单条）

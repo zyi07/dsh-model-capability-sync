@@ -22,6 +22,40 @@
 
 ---
 
+## 2026-12-28
+
+### DSH 0.4.0-rc.1 不兼容：engines.dsh 仍停在 0.3.0-rc.4 + `remote.settings` 旧键名
+
+**现象**：DSH 升级到 0.4.0-rc.1 后启动日志
+`dsh: skipping profile bundle "dsh-model-capability-sync": ... incompatible with dsh 0.4.0-rc.1: requirements {"engines.dsh":"^0.3.0-rc.4"}`，
+插件被整包跳过。
+
+**按 dsh-upgrade-plugin 技能走**：运行版本 0.4.0-rc.1，读了 0.3.0-rc.4 → 0.4.0-rc.1 的
+upgrade-guide 全部条目（v0.3.0-rc.4、v0.4.0-alpha.1/2/3）：
+
+- **v0.4.0-alpha.1「Cordis associated service keys use `:` instead of `.`」** 命中：
+  客户端 `inject` 里的 `remote.settings` 应写成 `remote:settings`（属性访问
+  `ctx.remote.settings.*` 保持点号不变；运行时还留着 `.`→`:` 的兼容层，但要迁）。
+- 其余 0.4.0 条目对不上本插件：无 `ctx.on` 布尔第三参、无 timer/std:timer、无
+  workspace / forge / agent-loop / session-search 面、无 LLM map 声明；
+  `settings.section`、`connection.rpc.call`、`llm.resolveModelInfo`、host
+  `connection.register` 都还在。
+- 0.4.0 的 React 运行时同 0.3（React 19），peer 不动。
+
+**修复**：
+
+- `engines.dsh`: `^0.3.0-rc.4` → `^0.4.0-rc.1`。
+- `src/client/apply.ts`: `inject` 里的 `'remote.settings'` → `'remote:settings'`。
+- 文档：README / docs/publishing.md / docs/tech-stack.md 的版本要求；CHANGELOG 0.2.5；
+  版本 0.2.5。
+- 构建 + typecheck + 75 条测试 + 26 项 verify 全过。
+
+**验证**：装进 profile 后 `list_plugins` 里 `include:model-capability-sync`
+→ `enabled: true, fiberPhase: "active"`；经 connection RPC 发 client-request 信封的
+`preview` → 200 且 `ok: true`（contextWindow 1000000 / maxTokens 384000）。
+
+**发布**：commit + tag v0.2.5 已推 GitHub；**npm 需要用户手动 `npm publish`（2FA）**。
+
 ## 2026-12-22
 
 ### DSH 0.3.0-rc.4 不兼容：engines.dsh 停在 0.2.x + React 19 客户端

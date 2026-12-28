@@ -113,7 +113,7 @@ function namespacesOf(answer: unknown): SettingsDescriptor[] {
 }
 
 /** Required services (cordis fiber inject). */
-export const inject = ['slots', 'locale', 'connection', 'remote', 'remote.settings']
+export const inject = ['slots', 'locale', 'connection', 'remote', 'remote:settings']
 
 /** Section styles, riding the shell's `--dsw-alias-*` tokens for both themes. */
 const SECTION_CSS = `

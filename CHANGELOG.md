@@ -3,6 +3,24 @@
 Notable changes, newest first. The plugin follows semantic versioning: the
 settings surface and the config it writes are the public contract.
 
+## 0.2.5
+
+Support for DSH 0.4.0-rc.1. The plugin was refused at startup on the new runtime:
+`incompatible with dsh 0.4.0-rc.1: requirements {"engines.dsh":"^0.3.0-rc.4"}`.
+
+- Widened `engines.dsh` to `^0.4.0-rc.1` (the running runtime, prerelease suffix
+  included; the old range was bounded to 0.3.x).
+- Migrated the client's associated-service key from `remote.settings` to
+  `remote:settings` (DSH 0.4.0-alpha.1 upgrade guide: Cordis associated service
+  keys use `:` instead of `.`). The property access `ctx.remote.settings.*`
+  stays dotted, as the guide says. The runtime still normalizes old dotted
+  keys, but that compatibility layer is on its way out.
+- Checked the rest of the 0.3.0-rc.4 -> 0.4.0-rc.1 guide items against the
+  plugin's surfaces: no other change applies (no `ctx.on` boolean options, no
+  timer/std:timer, no workspace/forge/agent-loop/session-search surfaces, no
+  LLM map declarations; `settings.section`, `connection.rpc.call`,
+  `llm.resolveModelInfo` unchanged).
+
 ## 0.2.4
 
 Support for DSH 0.3.0-rc.4. The plugin was refused at startup on the new runtime:
